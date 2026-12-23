@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#161617">
+<title>積塵</title>
+<meta name="description" content="拿一支粗得誇張的工業吸管，把積了幾十年的灰塵整片扯進去。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23222'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%23000' stroke='%23e8701a' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="ui">
+  <div id="dot"></div>
+  <div id="hud" hidden>
+    <div id="stats"><div id="clean"><span id="pct">0</span><i>%</i></div><div id="finds">發現 <span id="found">0 / 5</span></div></div>
+    <div id="btns">
+      <button id="mute" aria-label="靜音"><svg id="muteIcon" viewBox="0 0 24 24"></svg></button>
+      <button id="pauseBtn" aria-label="暫停"><svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+    </div>
+    <button id="suck" aria-label="吸力開關" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3v9M7 6.2a8 8 0 1 0 10 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg></button>
+  </div>
+  <div id="note" role="status"><b id="noteName"></b><p id="noteText"></p></div>
+  <div id="stick" hidden><div id="nub"></div></div>
+</div>
+<button id="title">
+  <strong>積塵</strong>
+  <span class="go">按一下開始</span>
+  <span class="help pc">WASD 移動　滑鼠轉視角　按住左鍵吸　Esc 放開滑鼠</span>
+  <span class="help tc">左半邊移動　右半邊轉視角　右下角開關吸力</span>
+</button>
+<section id="pause" class="panel" hidden>
+  <h2 id="panelTitle">暫停</h2>
+  <button id="resume" class="main">繼續</button>
+  <button id="back" class="main" hidden>返回</button>
+  <div id="scenes"></div>
+</section>
+<section id="done" class="bar" hidden>
+  <div><b id="doneName"></b><span id="doneFound"></span></div>
+  <button id="stay" class="main">留下來走走</button>
+  <button id="next">換場景</button>
+</section>
+<noscript>這個遊戲需要開啟 JavaScript。</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
