@@ -6,7 +6,7 @@ import { canvasTex } from '../tex.js';
 const W = 14, D = 14, H = 5.4;
 export default {
   id: 'factory', name: '廢棄工廠', W, D, radius: 0.5, dust: 0.085, brick: 13, north: true,
-  start: { x: 0.5, z: 5.7, yaw: 0.05, pitch: -0.34 }, canister: { x: -1.0, z: 3.8 },
+  start: { x: 0.5, z: 5.7, yaw: 0.05, pitch: -0.52 }, canister: { x: -1.0, z: 3.8 },
   items: [
     { id: 'card', name: '打卡紙', text: '每天都是同一分鐘到。旁邊那一格也是。', x: 1.7, z: 3.3, r: 0.2, h: 0.045 },
     { id: 'glove', name: '一隻工作手套', text: '掌心補過兩次，兩次的線顏色不一樣。', x: -4.2, z: 3.9, r: 0.24, h: 0.055 },

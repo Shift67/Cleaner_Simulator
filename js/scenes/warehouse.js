@@ -6,7 +6,7 @@ import { canvasTex, rng } from '../tex.js';
 const W = 12, D = 16, H = 5.2;
 export default {
   id: 'warehouse', name: '倉庫', W, D, radius: 0.5, dust: 0.085, brick: 13, north: true,
-  start: { x: 0.4, z: 6.6, yaw: 0.06, pitch: -0.36 }, canister: { x: -1.0, z: 4.7 },
+  start: { x: 0.4, z: 6.6, yaw: 0.06, pitch: -0.52 }, canister: { x: -1.0, z: 4.7 },
   items: [
     { id: 'torch', name: '手電筒', text: '電池還剩一點點。握把纏了膠布，剛好是一隻手的寬度。', x: 1.7, z: 4.4, r: 0.22, h: 0.06 },
     { id: 'log', name: '值班簿', text: '每晚都寫「無異狀」。最後一頁寫：「牠今天帶了三隻來。」', x: -2.9, z: 1.7, r: 0.26, h: 0.05 },
