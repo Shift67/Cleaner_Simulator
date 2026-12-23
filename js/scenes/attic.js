@@ -70,13 +70,13 @@ function build(scene, { mobile }) {
   };
   const wx = -0.15, wy = 1.75, ww = 0.5, wh = 0.62;
   const back = gable([[wx - ww, wy - wh], [wx + ww, wy - wh], [wx + ww, wy + wh], [wx - ww, wy + wh]]);
-  back.position.z = -D / 2; back.receiveShadow = true; root.add(back);
+  back.position.z = -D / 2; back.receiveShadow = back.castShadow = true; root.add(back);
   const front = gable(); front.position.z = D / 2; front.rotation.y = Math.PI; front.receiveShadow = true; root.add(front);
   box(root, 6, 0.13, 0.025, beamM, 0, 0.065, -D / 2 + 0.012); box(root, 6, 0.13, 0.025, beamM, 0, 0.065, D / 2 - 0.012);
   // 山牆窗
-  const skyM = new THREE.MeshBasicMaterial({ color: 0xdfe8ee, toneMapped: false });
-  const pane = new THREE.Mesh(new THREE.PlaneGeometry(ww * 2, wh * 2), skyM);
-  pane.position.set(wx, wy, -D / 2 - 0.05); root.add(pane);
+  const skyM = new THREE.MeshBasicMaterial({ color: 0xdfe8ee, toneMapped: false, shadowSide: THREE.DoubleSide });
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(ww * 2 + 0.3, wh * 2 + 0.3), skyM);
+  pane.position.set(wx, wy, -D / 2 - 0.05); pane.castShadow = true; root.add(pane);
   for (const [w, h, x, y] of [[ww * 2 + 0.16, 0.08, 0, wh + 0.03], [ww * 2 + 0.22, 0.08, 0, -wh - 0.03], [0.08, wh * 2, -ww - 0.03, 0], [0.08, wh * 2, ww + 0.03, 0], [0.035, wh * 2, 0, 0], [ww * 2, 0.035, 0, 0.12]])
     box(root, w, h, 0.09, edgeM, wx + x, wy + y, -D / 2 + 0.02).castShadow = false;
   // 小門
