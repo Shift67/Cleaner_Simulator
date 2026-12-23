@@ -5,16 +5,23 @@ import { Vacuum } from './vacuum.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
 import * as store from './save.js';
+import { Guide } from './guide.js';
 import attic from './scenes/attic.js';
+import garage from './scenes/garage.js';
+import warehouse from './scenes/warehouse.js';
+import factory from './scenes/factory.js';
 
 const $ = (id) => document.getElementById(id);
-const SCENES = [attic, { id: 'garage', name: '地下車庫' }, { id: 'warehouse', name: '倉庫' }, { id: 'factory', name: '廢棄工廠' }];
+const SCENES = [attic, garage, warehouse, factory];
 const REACH = 2.9,            // 約等於管口前方 2 公尺
   EYE = 1.6, SPEED = 1.5, BRICK_AREA = 5.5;
 
-const canvas = $('view'), input = new Input(canvas), sound = new Sound();
+const TEST = location.hash.startsWith('#test');
+const fail = (t) => { $('loading').hidden = false; $('loadName').textContent = t; };
+const canvas = $('view'), input = new Input(canvas), sound = new Sound(), guide = new Guide(input);
 const mobile = input.touch;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance', preserveDrawingBuffer: location.hash === '#test' });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance', preserveDrawingBuffer: TEST }); } catch (e) { fail('這個瀏覽器無法顯示 3D 畫面，請更新瀏覽器，或開啟硬體加速後再試。'); throw e; }
 let ratio = Math.min(devicePixelRatio, mobile ? 1.25 : 1.5);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -28,9 +35,9 @@ const pl = { x: 0, z: 0, yaw: 0, pitch: 0, eye: EYE, vx: 0, vz: 0, sx: 0, sz: 0 
 
 function loadScene(def) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x161617);
-  const env = scene.environment = makeEnv(); scene.environmentIntensity = 0.55;
-  const b = def.build(scene, { mobile });
-  const field = new DustField(scene, { w: def.W, d: def.D, height: def.dust, blocked: (x, z) => b.world.blocked(x, z), bumps: def.items, steps: mobile ? 13 : 22, detail });
+  scene.environmentIntensity = 0.55;
+  const b = def.build(scene, { mobile }); scene.environment = makeEnv(def.id, b.env);
+  const field = new DustField(scene, { w: def.W, d: def.D, height: def.dust, blocked: (x, z) => b.world.blocked(x, z), bumps: def.items, steps: mobile ? 13 : 22, detail, start: def.start });
   const shared = { uMouth: { value: new THREE.Vector3() }, uAxis: { value: new THREE.Vector3(0, 1, 0) }, uDetail: { value: detail }, uTime: field.uniforms.uTime };
   addFloor(scene, def, b, field);
   const pool = new FlapPool(scene, shared, mobile ? 9 : 16, mobile ? 5 : 8, mobile ? 10 : 14);
@@ -45,29 +52,31 @@ function loadScene(def) {
   view(); vac.update(0.016, camera, pl, { on: false, load: 0, aim: null, aspect: camera.aspect }, S.world, field); hud();
 }
 
-let envTex = null;
-function makeEnv() {
-  if (envTex) return envTex;
+const envTex = {};
+function makeEnv(id, { wall = 0x55504a, floor = 0x8a7a68 } = {}) {
+  if (envTex[id]) return envTex[id];
   const s = new THREE.Scene(), m = (c, i = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide });
-  s.add(new THREE.Mesh(new THREE.BoxGeometry(6, 3.4, 8), m(0x55504a)));
+  s.add(new THREE.Mesh(new THREE.BoxGeometry(6, 3.4, 8), m(wall)));
   const q = (w, h, x, y, z, i, lx, ly, lz, c = 0xffffff) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m(c, i)); p.position.set(x, y, z); p.lookAt(lx, ly, lz); s.add(p); };
-  q(6, 8, 0, -1.5, 0, 0.35, 0, 0, 0.01, 0x8a7a68); q(1.8, 1.4, 1.6, 1.55, -0.4, 14, 0, 0, 0, 0xfff1d8); q(1, 1.3, 0, 0.3, -3.8, 8, 0, 0, 0, 0xdfeaf5); q(0.35, 2.2, -2.9, 0.2, 1.4, 4, 0, 0, 0); q(0.25, 2.2, 2.9, 0.2, 1.8, 3, 0, 0, 0);
-  const p = new THREE.PMREMGenerator(renderer); envTex = p.fromScene(s, 0.02).texture; p.dispose(); return envTex;
+  q(6, 8, 0, -1.5, 0, 0.35, 0, 0, 0.01, floor); q(1.8, 1.4, 1.6, 1.55, -0.4, 14, 0, 0, 0, 0xfff1d8); q(1, 1.3, 0, 0.3, -3.8, 8, 0, 0, 0, 0xdfeaf5); q(0.35, 2.2, -2.9, 0.2, 1.4, 4, 0, 0, 0); q(0.25, 2.2, 2.9, 0.2, 1.8, 3, 0, 0, 0);
+  const p = new THREE.PMREMGenerator(renderer); envTex[id] = p.fromScene(s, 0.02).texture; p.dispose(); return envTex[id];
 }
 
 function addFloor(scene, def, b, field) {
-  const m = new THREE.MeshStandardMaterial({ map: b.floorT, roughness: 0.5, metalness: 0, envMapIntensity: 0.25 });
-  const U = { uField: field.uniforms.uField, uRoom: field.uniforms.uRoom, uDetail: { value: detail }, wc: { value: b.windows.map((w) => w.c) }, wu: { value: b.windows.map((w) => w.u) }, wv: { value: b.windows.map((w) => w.v) }, wk: { value: b.windows.map((w) => w.col) }, uGloss: { value: 1 } };
+  const f = { roughness: 0.5, metalness: 0, gloss: 1, grain: 0, ...b.floorMat };
+  const m = new THREE.MeshStandardMaterial({ map: b.floorT, roughness: f.roughness, metalness: f.metalness, envMapIntensity: 0.25 });
+  const U = { uField: field.uniforms.uField, uRoom: field.uniforms.uRoom, uDetail: { value: detail }, wc: { value: b.windows.map((w) => w.c) }, wu: { value: b.windows.map((w) => w.u) }, wv: { value: b.windows.map((w) => w.v) }, wk: { value: b.windows.map((w) => w.col) }, uGloss: { value: 1 }, uGrain: { value: f.grain } };
+  S_gloss = f.gloss;
   S_floor = U;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = 'varying vec3 vFW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFW=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = `#define NW ${b.windows.length}\nvarying vec3 vFW; uniform sampler2D uField,uDetail; uniform vec2 uRoom; uniform vec3 wc[NW],wu[NW],wv[NW],wk[NW]; uniform float uGloss;
+    s.fragmentShader = `#define NW ${b.windows.length}\nvarying vec3 vFW; uniform sampler2D uField,uDetail; uniform vec2 uRoom; uniform vec3 wc[NW],wu[NW],wv[NW],wk[NW]; uniform float uGloss,uGrain;
       float fd(vec2 o){ return texture2D(uField,(vFW.xz+o)/uRoom+.5).r; }
       ` + s.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         float occ=(fd(vec2(.04,0.))+fd(vec2(-.04,0.))+fd(vec2(0.,.04))+fd(vec2(0.,-.04)))*.17+(fd(vec2(.1,.03))+fd(vec2(-.1,-.03))+fd(vec2(-.03,.1))+fd(vec2(.03,-.1)))*.08;
-        diffuseColor.rgb*=1.-.85*min(1.,occ);`)
+        diffuseColor.rgb*=1.-.85*min(1.,occ); diffuseColor.rgb*=1.+uGrain*.4*(texture2D(uDetail,vFW.xz*vec2(.6,3.7)).r-.5);`)
       .replace('#include <emissivemap_fragment>', `
         vec3 fV=normalize(vFW-cameraPosition); vec4 fd4=texture2D(uDetail,vec2(vFW.x*3.1,vFW.z*.35));
         vec3 fR=normalize(vec3(fV.x+(fd4.r-.5)*.035,-fV.y,fV.z+(fd4.a-.5)*.03)); float fr=.10+.62*pow(1.-max(-fV.y,0.),3.);
@@ -77,12 +86,12 @@ function addFloor(scene, def, b, field) {
   };
   const q = new THREE.Mesh(new THREE.PlaneGeometry(def.W, def.D).rotateX(-Math.PI / 2), m); q.receiveShadow = true; scene.add(q);
 }
-let S_floor = null;
+let S_floor = null, S_gloss = 1;
 
 function addMotes(scene, b) {
-  const n = mobile ? 24 : 60, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), r = rng(6), { q, dir } = b.beam;
+  const n = mobile ? 24 : 60, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), r = rng(6);
   for (let i = 0; i < n; i++) {
-    const a = q[0].clone().lerp(q[1], r()), c = a.add(q[3].clone().sub(q[0]).multiplyScalar(r())); c.addScaledVector(dir, (r() * (c.y - 0.25)) / -dir.y); p.set([c.x, c.y, c.z], i * 3);
+    const { q, dir } = b.beams[i % b.beams.length], a = q[0].clone().lerp(q[1], r()), c = a.add(q[3].clone().sub(q[0]).multiplyScalar(r())); c.addScaledVector(dir, (r() * (c.y - 0.25)) / -dir.y); p.set([c.x, c.y, c.z], i * 3);
   }
   g.setAttribute('position', new THREE.BufferAttribute(p, 3));
   const m = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffe9c8, size: 0.012, map: canvasTex(32, 32, (g) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(16, 16, 11, 0, 7); g.fill(); }), transparent: true, opacity: 0.4, depthWrite: false })); b.roof.add(m); return m;
@@ -140,7 +149,8 @@ function updateBricks(dt) {
 
 function arrive(area) {
   S.bag += area; if (area > 0.05) { S.vac.bulge(area); sound.puff(area / 0.4); }
-  if (S.bag >= BRICK_AREA) { S.bag -= BRICK_AREA; spitBrick(); }
+  const need = S.def.brick || BRICK_AREA;
+  if (S.bag >= need) { S.bag -= need; spitBrick(); guide.tip('brick', '桶子滿了', '主機會自己吐出壓實的灰塵磚，留著當戰利品'); }
 }
 
 // ── 吸 ──
@@ -175,7 +185,7 @@ function suck(dt, on, aim) {
     if (!S.last) { stamp(p.x, p.z, p.x, p.z); S.last = { ...p }; S.dwell = 0; }
     else {
       const d = Math.hypot(p.x - S.last.x, p.z - S.last.z);
-      if (d > 0.13 || (S.dwell > 0.11 && d > 0.012)) {
+      if (d > S.def.radius * 0.37 || (S.dwell > 0.11 && d > 0.012)) {
         const n = Math.ceil(d / 0.4), a = S.last;                 // 甩動視角時沿路徑補滿
         for (let i = 0; i < n; i++) stamp(a.x + ((p.x - a.x) * i) / n, a.z + ((p.z - a.z) * i) / n, a.x + ((p.x - a.x) * (i + 1)) / n, a.z + ((p.z - a.z) * (i + 1)) / n);
         S.last = { ...p }; S.dwell = 0;
@@ -216,12 +226,12 @@ function updateSweep(dt) {
 }
 function beginRise() {
   state = 'rise'; S.anim = 0; input.active = false; input.unlock(); input.release(); checkFound();
-  S.from = { p: camera.position.clone(), q: camera.quaternion.clone() }; $('ui').classList.add('cine'); $('note').classList.remove('show');
+  S.from = { p: camera.position.clone(), q: camera.quaternion.clone() }; $('ui').classList.add('cine'); guide.suspend(); $('note').classList.remove('show');
 }
 function overhead() {
-  const a = camera.aspect, t = Math.tan((75 * Math.PI) / 360), m = 0.35, long = Math.max(S.def.W, S.def.D) / 2 + m, short = Math.min(S.def.W, S.def.D) / 2 + m, wide = a > 1;
+  const a = camera.aspect, t = Math.tan((75 * Math.PI) / 360), m = 0.35, long = Math.max(S.def.W, S.def.D) / 2 + m, short = Math.min(S.def.W, S.def.D) / 2 + m, wide = a > 1 && !S.def.north;
   const h = Math.max((wide ? long : short) / (t * a), (wide ? short : long) / t) + 0.9, c = new THREE.PerspectiveCamera(); c.position.set(0, h, 0);
-  c.up.set(wide === S.def.D > S.def.W ? -1 : 0, 0, wide === S.def.D > S.def.W ? 0 : -1); c.lookAt(0, 0, 0); return c;
+  c.up.set(wide ? -1 : 0, 0, wide ? 0 : -1); c.lookAt(0, 0, 0); return c;
 }
 function updateCine(dt) {
   S.anim += dt; const o = overhead();
@@ -237,7 +247,7 @@ function updateCine(dt) {
     const p = Math.max(0, Math.min(1, S.anim / 5)), n = S.field.cleared * p; S.field.replay(p); S.shown = p;
     for (const [, s] of S.sheets) s.show(p < 1 && s.at >= n);
     S.bricks.forEach((b, i) => (b.m.visible = p >= (i + 1) / (S.bricks.length + 1)));
-    if (S.anim > 6) { state = 'done'; S.shown = 1; $('done').hidden = false; $('doneName').textContent = S.def.name; $('doneFound').textContent = `發現 ${S.found.size} / ${S.items.length}`; }
+    if (S.anim > 6) { state = 'done'; S.shown = 1; $('done').hidden = false; $('doneName').textContent = S.def.name; $('doneFound').textContent = `發現 ${S.found.size} / ${S.items.length}`; const nx = SCENES[SCENES.indexOf(S.def) + 1]; $('next').textContent = nx ? `下一個：${nx.name}` : '選場景'; }
   }
 }
 function stay() {
@@ -267,6 +277,8 @@ function tick(dt) {
     $('dot').classList.toggle('far', !aim.floor && !aim.furn);
     if ((S.checkT += dt) > 0.15) { S.checkT = 0; checkFound(); hud(); }
     if (state === 'play' && !S.finished && S.field.ratio >= 0.97) beginSweep();
+    if (S.field.ratio > 0.81 && !S.finished) guide.tip('hint', '快清完了', '剩下的灰塵會淡淡發亮，看看角落和家具底下');
+    guide.update(dt, { S, pl });
   } else if (state === 'rise' || state === 'lapse' || state === 'done') updateCine(dt);
   else if (state === 'title') { view(); S.vac.update(dt, camera, pl, { on: false, load: 0, aim: findAim(), aspect: camera.aspect }, S.world, S.field); }
   if (state !== 'paused') {
@@ -275,7 +287,7 @@ function tick(dt) {
     S.load *= Math.exp(-dt * 3.4);
     const r = state === 'lapse' ? S.shown || 0 : S.finished && state !== 'sweep' ? 1 : S.field.ratio;
     S.k = S.k === undefined ? 0 : S.k + (r - S.k) * (1 - Math.exp(-dt * 4)); S.pk = (S.pk || 0) + ((state === 'lapse' ? r : S.patchClean) - (S.pk || 0)) * (1 - Math.exp(-dt * 4));
-    S.light(S.k, S.pk); S_floor.uGloss.value = 0.8 + 0.5 * S.k;
+    S.light(S.k, S.pk); S_floor.uGloss.value = (0.8 + 0.5 * S.k) * S_gloss;
     const hint = live && S.field.ratio > 0.8 ? Math.min(1, (S.field.ratio - 0.8) / 0.06) * 0.05 : 0; U.uHint.value += (hint - U.uHint.value) * (1 - Math.exp(-dt * 2));
     S.motes.rotation.y = Math.sin(U.uTime.value * 0.05) * 0.03; S.motes.position.y = Math.sin(U.uTime.value * 0.11) * 0.05;
   }
@@ -310,26 +322,37 @@ function frame(now) {
 const icon = { on: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2"/>', off: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2"/>' };
 function mute(v) { sound.mute(v); $('muteIcon').innerHTML = v ? icon.off : icon.on; $('mute').setAttribute('aria-label', v ? '開啟聲音' : '靜音'); }
 function touchUI() { document.body.classList.add('touch'); }
-function play() { sound.start(); $('title').hidden = true; $('pause').hidden = true; $('hud').hidden = false; state = S.finished && state === 'paused' && S.pausedFrom === 'sweep' ? 'sweep' : 'play'; input.active = true; input.lock(); }
-function pause() { if (state !== 'play' && state !== 'sweep') return; S.pausedFrom = state; state = 'paused'; input.active = false; input.unlock(); input.release(); fillScenes(); $('panelTitle').textContent = '暫停'; $('resume').hidden = false; $('back').hidden = true; $('pause').hidden = false; }
+function play() { sound.start(); $('title').hidden = true; $('pause').hidden = true; $('hud').hidden = false; state = S.finished && S.pausedFrom === 'sweep' ? 'sweep' : 'play'; input.active = true; input.lock(); if (S.def === attic) guide.begin(); else if (S.def.radius > 0.4) guide.tip('wide', '吸力加大', '這裡地方大，一次能扯起一公尺寬'); }
+function pause() { if (state !== 'play' && state !== 'sweep') return; guide.suspend(); S.pausedFrom = state; state = 'paused'; input.active = false; input.unlock(); input.release(); fillScenes(); $('panelTitle').textContent = '暫停'; $('resume').hidden = false; $('back').hidden = true; $('pause').hidden = false; }
 function fillScenes() {
   const d = store.load(); $('scenes').replaceChildren(...SCENES.map((s) => {
     const b = document.createElement('button'), a = document.createElement('span'), c = document.createElement('small'); a.textContent = s.name;
-    c.textContent = !s.build ? '尚未開放' : `${d[s.id]?.done ? '已清乾淨，' : ''}發現 ${Array.isArray(d[s.id]?.found) ? d[s.id].found.length : 0} / 5，重新開始`; b.append(a, c); b.disabled = !s.build; b.onclick = () => restart(s); return b;
+    c.textContent = `${d[s.id]?.done ? '已清乾淨，' : ''}發現 ${Array.isArray(d[s.id]?.found) ? d[s.id].found.length : 0} / 5，重新開始`; b.append(a, c); b.onclick = () => restart(s); return b;
   }));
 }
+// 先讓「場景名稱」畫出來，再做會卡一下的建場景
 function restart(def) {
-  const old = S.scene; old.traverse((o) => { if (o.geometry && o.geometry !== brickGeo) o.geometry.dispose(); for (const m of [].concat(o.material || [])) if (m !== brickMat) { m.map?.dispose(); m.dispose(); } });
+  $('loadName').textContent = def.name; $('loading').hidden = false; $('pause').hidden = true; $('done').hidden = true; input.active = false; state = 'paused';
+  input.lock();
+  setTimeout(() => { swap(def); $('loading').hidden = true; }, 60);
+}
+function swap(def) {
+  guide.suspend();
+  const old = S.scene; old.traverse((o) => { if (o.isLight) o.dispose?.(); if (o.geometry && o.geometry !== brickGeo) o.geometry.dispose(); for (const m of [].concat(o.material || [])) if (m !== brickMat) { m.map?.dispose(); m.dispose(); } });
   for (const q of [...S.pool.items, ...S.sheets.values()]) q.u.uTex.value.dispose(); S.field.tex.dispose();
   $('done').hidden = true; $('ui').classList.remove('cine'); $('note').classList.remove('show'); lastPct = ''; loadScene(def); play();
 }
 addEventListener('resize', resize);
 input.onTouchMode = touchUI; if (input.touch) touchUI(); input.onLockLost = pause;
 $('title').addEventListener('click', play); $('resume').onclick = play; $('pauseBtn').onclick = pause; $('stay').onclick = stay;
-$('next').onclick = () => { $('panelTitle').textContent = '換場景'; fillScenes(); $('done').hidden = true; $('pause').hidden = false; $('resume').hidden = true; $('back').hidden = false; };
+$('next').onclick = () => { const nx = SCENES[SCENES.indexOf(S.def) + 1]; if (nx) { restart(nx); return; } $('panelTitle').textContent = '換場景'; fillScenes(); $('done').hidden = true; $('pause').hidden = false; $('resume').hidden = true; $('back').hidden = false; };
 $('back').onclick = () => { $('pause').hidden = true; $('resume').hidden = false; $('back').hidden = true; $('done').hidden = false; };
+$('how').onclick = () => { $('help').hidden = false; $('pause').hidden = true; };
+$('helpBack').onclick = () => { $('help').hidden = true; $('pause').hidden = false; };
 $('mute').onclick = () => mute(!sound.muted);
 addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) mute(!sound.muted); if (e.code === 'KeyP' && !e.repeat) pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); sound.ctx?.suspend?.(); } else sound.ctx?.resume?.(); });
-mute(false); resize(); loadScene(attic); requestAnimationFrame(frame);
-if (location.hash === '#test') window.__g = { get S() { return S; }, get state() { return state; }, pl, input, tick, camera, renderer, findAim, render: () => renderer.render(S.scene, camera), get ratio() { return ratio; } };
+$('replay').onclick = () => { $('help').hidden = true; guide.i = -1; guide.begin(true); play(); };
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail('顯示卡暫時中斷，請重新整理頁面。'); });
+mute(false); resize(); loadScene(SCENES.find((s) => location.hash === '#test-' + s.id) || attic); $('loading').hidden = true; requestAnimationFrame(frame);
+if (TEST) window.__g = { guide, sound, get S() { return S; }, get state() { return state; }, pl, input, tick, camera, renderer, findAim, render: () => renderer.render(S.scene, camera), get ratio() { return ratio; } };

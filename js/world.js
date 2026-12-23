@@ -35,7 +35,7 @@ export class World {
 
   // 把球推出牆、地板、屋頂和家具
   push(p, r, floor = true) {
-    for (let it = 0; it < 2; it++) for (const b of this.boxes) {
+    for (let it = 0; it < 6; it++) for (const b of this.boxes) {
       const dx = p.x - b.x, dz = p.z - b.z;
       const lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c;
       const qx = Math.max(-b.hw, Math.min(b.hw, lx)), qz = Math.max(-b.hd, Math.min(b.hd, lz)), qy = Math.max(b.y0, Math.min(b.y1, p.y));

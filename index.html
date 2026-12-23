@@ -5,7 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#161617">
 <title>積塵</title>
-<meta name="description" content="拿一支粗得誇張的工業吸管，把積了幾十年的灰塵整片扯進去。">
+<meta name="description" content="拿一支粗得誇張的工業吸管，把積了幾十年的灰塵整片扯進去。不用下載，打開就能玩。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="積塵">
+<meta property="og:description" content="拿一支粗得誇張的工業吸管，把積了幾十年的灰塵整片扯進去。">
+<meta property="og:url" content="https://shift67.github.io/Cleaner_Simulator/">
+<meta property="og:image" content="https://shift67.github.io/Cleaner_Simulator/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="積塵">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23222'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%23000' stroke='%23e8701a' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -21,6 +35,12 @@
     </div>
     <button id="suck" aria-label="吸力開關" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3v9M7 6.2a8 8 0 1 0 10 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg></button>
   </div>
+  <div id="guide" role="status">
+    <div class="row"><b id="gTitle"></b><span id="gStep"></span></div>
+    <p id="gText"></p>
+    <div class="track"><i id="gBar"></i></div>
+    <button id="skip">跳過教學</button>
+  </div>
   <div id="note" role="status"><b id="noteName"></b><p id="noteText"></p></div>
   <div id="stick" hidden><div id="nub"></div></div>
 </div>
@@ -35,7 +55,27 @@
   <button id="resume" class="main">繼續</button>
   <button id="back" class="main" hidden>返回</button>
   <div id="scenes"></div>
+  <button id="how">玩法說明</button>
 </section>
+<section id="help" class="panel" hidden>
+  <h2>玩法說明</h2>
+  <dl>
+    <dt>移動</dt><dd class="pc"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd><dd class="tc">畫面左半邊拖曳</dd>
+    <dt>轉視角</dt><dd class="pc">滑鼠</dd><dd class="tc">畫面右半邊拖曳</dd>
+    <dt>吸</dt><dd class="pc">按住左鍵</dd><dd class="tc">右下角圓鈕，點一下開，再點一下關</dd>
+    <dt class="pc">暫停、靜音</dt><dd class="pc"><kbd>Esc</kbd>、<kbd>M</kbd></dd>
+  </dl>
+  <ul>
+    <li>按住不放再轉視角，可以連續撕出一長條。</li>
+    <li>家具上的灰塵是一整片，瞄準就會全部扯走。</li>
+    <li>地板微微鼓起的地方藏著東西，每個場景 5 個。</li>
+    <li>桌子和架子底下，蹲不下去也沒關係，對著縫隙吸就清得到。</li>
+    <li>80% 以後，剩下的灰塵會淡淡發亮。97% 就算清完。</li>
+  </ul>
+  <button id="replay">重看教學</button>
+  <button id="helpBack" class="main">返回</button>
+</section>
+<div id="loading"><b id="loadName">積塵</b></div>
 <section id="done" class="bar" hidden>
   <div><b id="doneName"></b><span id="doneFound"></span></div>
   <button id="stay" class="main">留下來走走</button>

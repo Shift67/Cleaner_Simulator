@@ -311,7 +311,7 @@ function build(scene, { mobile }) {
       { c: cen, u: e1, v: e2, col: V3(1.25, 1.12, 0.88) },
     ],
     patch: hit,
-    beam: { q, dir },
+    beams: [{ q, dir }],
     // k：整體乾淨度，p：光斑下的乾淨度 —— 越清越亮
     light(k, p) {
       hemi.intensity = 0.34 + 1.0 * k; winL.intensity = 2.2 + 3.4 * k; bounce.intensity = 0.15 + 2.2 * p + 1.1 * k; shaftM.uniforms.uA.value = 0.022 + 0.008 * k;

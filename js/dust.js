@@ -4,7 +4,7 @@ import { rng } from './tex.js';
 
 export const TEXEL = 0.025;      // 畫面遮罩解析度（公尺）
 export const HMAX = 0.17;        // 灰塵最高處
-const FT = 56;                   // 單片灰塵貼圖邊長（格）
+const FT = 72;                   // 單片灰塵貼圖邊長（格）
 
 const COMMON = /* glsl */`
 #define WARP vec2(.055,.035)
@@ -69,7 +69,7 @@ const FIELD_MARCH = /* glsl */`
 `;
 
 export class DustField {
-  constructor(scene, { w, d, height = 0.08, blocked, bumps = [], steps, detail, seed = 5 }) {
+  constructor(scene, { w, d, height = 0.08, blocked, bumps = [], steps, detail, start, seed = 5 }) {
     this.w = w; this.d = d;
     this.nx = Math.round(w / TEXEL); this.nz = Math.round(d / TEXEL);
     const N = this.nx * this.nz, r = rng(seed);
@@ -89,8 +89,10 @@ export class DustField {
     for (let j = 0; j < this.cz; j++) for (let i = 0; i < this.cx; i++) {
       const x = (i + 0.5) * 0.05 - w / 2, z = (j + 0.5) * 0.05 - d / 2, k = j * this.cx + i;
       this.left[k] = 4;
-      if (!blocked(x, z)) { this.open[k] = 1; this.total++; }
+      if (!blocked(x, z)) this.open[k] = 1;
     }
+    this._dropSlivers(start);
+    this.total = this.open.reduce((a, b) => a + b, 0);
 
     const t = this.tex = new THREE.DataTexture(this.data, this.nx, this.nz, THREE.RGFormat);
     t.magFilter = t.minFilter = THREE.LinearFilter;
@@ -117,6 +119,24 @@ export class DustField {
     this.mesh.receiveShadow = true;
     this.mesh.renderOrder = 2;
     scene.add(this.mesh);
+  }
+
+  // 家具與牆之間封死的夾縫看不到也吸不到，不算進乾淨度：
+  // 只留下 25 公分見方的空間能從起點一路滑過去的地板
+  _dropSlivers(start) {
+    const { cx, cz, open } = this, fit = new Uint8Array(cx * cz), seen = new Uint8Array(cx * cz), keep = new Uint8Array(cx * cz);
+    for (let j = 2; j < cz - 2; j++) for (let i = 2; i < cx - 2; i++) {
+      let ok = 1;
+      for (let b = -2; b <= 2 && ok; b++) for (let a = -2; a <= 2; a++) if (!open[(j + b) * cx + i + a]) { ok = 0; break; }
+      fit[j * cx + i] = ok;
+    }
+    const s = Math.floor((start.z + this.d / 2) / 0.05) * cx + Math.floor((start.x + this.w / 2) / 0.05), q = [s]; seen[s] = 1;
+    while (q.length) {
+      const k = q.pop();
+      for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) keep[k + b * cx + a] = 1;
+      for (const n of [k - 1, k + 1, k - cx, k + cx]) if (fit[n] && !seen[n]) { seen[n] = 1; q.push(n); }
+    }
+    this.open = keep;
   }
 
   _height(h0, bumps, r) {

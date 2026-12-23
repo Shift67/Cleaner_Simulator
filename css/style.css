@@ -24,15 +24,16 @@ button:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
 #note{position:absolute;left:var(--l);bottom:var(--b);max-width:min(340px,calc(100vw - 150px));padding:14px 18px;background:var(--bg);opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s}
 #note.show{opacity:1;transform:none}
 #note b{font-size:17px}#note p{font-size:15px;color:#cfcdc9}
-.cine #hud,.cine #note,.cine #dot,.cine #stick{display:none}
+.cine #guide,.cine #hud,.cine #note,.cine #dot,.cine #stick{display:none}
 #title{position:fixed;inset:0;width:100%;text-align:left;padding:0 var(--r) calc(var(--b) + 14px) calc(var(--l) + 8px);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-shadow:0 1px 4px #000c}
 #title strong{font-size:clamp(52px,9vw,104px);line-height:1.1;letter-spacing:.08em}
 #title .go{margin:10px 0 14px;padding:9px 22px;background:var(--hot);color:#161617;font-weight:700;font-size:18px;text-shadow:none}
 .help{font-size:15px}.tc,.touch .pc{display:none}.touch .tc{display:inline}
+.panel .tc{display:none}.touch .panel dd.tc{display:block}
 .main{background:var(--hot)!important;color:#161617!important;font-weight:700}
 .panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100vw - 40px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--bg);padding:24px}
 .panel h2{font-size:22px;margin-bottom:14px}
-.panel button{display:block;width:100%;min-height:48px;padding:10px 16px}
+#scenes+button,.panel button{display:block;width:100%;min-height:48px;padding:10px 16px}
 #scenes{margin-top:14px}
 #scenes button{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;border-top:1px solid var(--line)}
 #scenes small{color:var(--dim);font-size:13px;text-align:right}
@@ -44,3 +45,23 @@ button:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
 @media(max-width:560px){.bar{flex-wrap:wrap;width:calc(100vw - 32px);padding:14px}.bar div{width:100%;margin:0 0 2px}.bar button{flex:1;padding:8px}}
 @media(max-height:460px){.panel{padding:14px 18px}.panel h2{display:none}.panel button{min-height:42px;padding:6px 14px}#scenes{margin-top:8px}#clean{font-size:36px}}
 @media(prefers-reduced-motion:reduce){#note{transition:none}}
+
+#guide{position:absolute;left:50%;top:var(--t);width:min(400px,calc(100vw - 40px));padding:14px 18px 12px;background:var(--bg);opacity:0;visibility:hidden;transform:translate(-50%,-8px);transition:opacity .25s,transform .25s,visibility .25s}
+#guide.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#guide .row{display:flex;justify-content:space-between;align-items:baseline}
+#guide b{font-size:18px}#gStep{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+#gText{font-size:15px;line-height:1.9;color:#dddbd7}
+#guide .track{height:3px;background:var(--line);margin-top:8px}
+#gBar{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:0 0}
+#guide.ok #gBar{background:var(--hot)}
+#skip{pointer-events:auto;font-size:13px;color:var(--dim);padding:8px 0 2px;margin-top:2px}
+.touch #skip{min-height:40px;padding:8px 14px 8px 0}
+.touch #note{bottom:auto;top:calc(var(--t) + 96px)}
+kbd{display:inline-block;font:inherit;font-weight:700;font-size:14px;line-height:1.5;background:#383839;color:var(--ink);padding:1px 8px;margin:0 3px}
+#how{border-top:1px solid var(--line);text-align:left}
+#replay{margin:14px 0 6px;background:#333334}
+#help dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:15px}#help dt{color:var(--dim)}
+#help ul{margin:14px 0 0;padding-left:1.2em;font-size:15px;color:#dddbd7}#help li{margin:4px 0}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#161617;padding:24px;text-align:center;font-size:clamp(20px,3vw,30px);letter-spacing:.06em}
+@media(max-width:760px){#guide{top:calc(var(--t) + 92px)}.touch #note{top:auto;bottom:calc(var(--b) + 110px)}}
+@media(max-height:460px){#guide{top:var(--t);width:min(360px,calc(100vw - 330px));padding:10px 14px 6px}#gText{line-height:1.7;font-size:14px}#guide b{font-size:16px}}
