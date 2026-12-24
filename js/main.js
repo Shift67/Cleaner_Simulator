@@ -259,6 +259,7 @@ function view() {
   camera.position.set(pl.x, pl.eye, pl.z); camera.rotation.set(pl.pitch, pl.yaw, 0, 'YXZ'); camera.updateMatrixWorld();
 }
 function movePlayer(dt) {
+  if (!operated) { looked += Math.abs(input.dx) + Math.abs(input.dy); if (looked > 0.35 || input.suck || input.axis().some(Boolean)) { operated = true; $('ctl').classList.remove('show'); } }
   pl.yaw -= input.dx; pl.pitch = Math.max(-1.45, Math.min(1.2, pl.pitch - input.dy)); input.dx = input.dy = 0;
   const [ax, ay] = input.axis(), s = Math.sin(pl.yaw), c = Math.cos(pl.yaw), k = 1 - Math.exp(-dt * 11);
   pl.vx += ((ax * c + ay * s) * SPEED - pl.vx) * k; pl.vz += ((-ax * s + ay * c) * SPEED - pl.vz) * k;
@@ -294,10 +295,10 @@ function tick(dt) {
   sound.update(dt, on, S.load);
 }
 
-let lastPct = '';
+let lastPct = '', operated = false, looked = 0;   // operated：第一次操作後收起底部操作提示
 function hud() {
   const p = S.finished ? 100 : Math.min(99, Math.floor(S.field.ratio * 100)), t = p + '|' + S.found.size;
-  if (t !== lastPct) { lastPct = t; $('pct').textContent = p; $('found').textContent = `${S.found.size} / ${S.items.length}`; }
+  if (t !== lastPct) { lastPct = t; $('pct').textContent = p; $('barFill').style.width = p + '%'; $('goal').textContent = S.finished ? '清乾淨了' : '目標 97%'; $('found').textContent = `${S.found.size} / ${S.items.length}`; }
 }
 
 function resize() {
@@ -322,7 +323,7 @@ function frame(now) {
 const icon = { on: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2"/>', off: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2"/>' };
 function mute(v) { sound.mute(v); $('muteIcon').innerHTML = v ? icon.off : icon.on; $('mute').setAttribute('aria-label', v ? '開啟聲音' : '靜音'); }
 function touchUI() { document.body.classList.add('touch'); }
-function play() { sound.start(); $('title').hidden = true; $('pause').hidden = true; $('hud').hidden = false; state = S.finished && S.pausedFrom === 'sweep' ? 'sweep' : 'play'; input.active = true; input.lock(); if (S.def === attic) guide.begin(); else if (S.def.radius > 0.4) guide.tip('wide', '吸力加大', '這裡地方大，一次能扯起一公尺寬'); }
+function play() { sound.start(); $('title').hidden = true; $('pause').hidden = true; $('hud').hidden = false; if (!operated) { $('ctl').textContent = document.querySelector(input.touch ? '.help.tc' : '.help.pc').textContent; $('ctl').classList.add('show'); } state = S.finished && S.pausedFrom === 'sweep' ? 'sweep' : 'play'; input.active = true; input.lock(); if (S.def === attic) guide.begin(); else if (S.def.radius > 0.4) guide.tip('wide', '吸力加大', '這裡地方大，一次能扯起一公尺寬'); }
 function pause() { if (state !== 'play' && state !== 'sweep') return; guide.suspend(); S.pausedFrom = state; state = 'paused'; input.active = false; input.unlock(); input.release(); fillScenes(); $('panelTitle').textContent = '暫停'; $('resume').hidden = false; $('back').hidden = true; $('pause').hidden = false; }
 function fillScenes() {
   const d = store.load(); $('scenes').replaceChildren(...SCENES.map((s) => {
@@ -344,13 +345,16 @@ function swap(def) {
 }
 addEventListener('resize', resize);
 input.onTouchMode = touchUI; if (input.touch) touchUI(); input.onLockLost = pause;
-$('title').addEventListener('click', play); $('resume').onclick = play; $('pauseBtn').onclick = pause; $('stay').onclick = stay;
+$('title').addEventListener('click', play); $('resume').onclick = play; $('pauseBtn').onclick = pause;
+// 另一根手指還按著搖桿時，瀏覽器不會送出 click，所以觸控一按下就暫停
+$('pauseBtn').addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') pause(); });
+ $('stay').onclick = stay;
 $('next').onclick = () => { const nx = SCENES[SCENES.indexOf(S.def) + 1]; if (nx) { restart(nx); return; } $('panelTitle').textContent = '換場景'; fillScenes(); $('done').hidden = true; $('pause').hidden = false; $('resume').hidden = true; $('back').hidden = false; };
 $('back').onclick = () => { $('pause').hidden = true; $('resume').hidden = false; $('back').hidden = true; $('done').hidden = false; };
 $('how').onclick = () => { $('help').hidden = false; $('pause').hidden = true; };
 $('helpBack').onclick = () => { $('help').hidden = true; $('pause').hidden = false; };
 $('mute').onclick = () => mute(!sound.muted);
-addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) mute(!sound.muted); if (e.code === 'KeyP' && !e.repeat) pause(); });
+addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) mute(!sound.muted); if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); sound.ctx?.suspend?.(); } else sound.ctx?.resume?.(); });
 $('replay').onclick = () => { $('help').hidden = true; guide.i = -1; guide.begin(true); play(); };
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail('顯示卡暫時中斷，請重新整理頁面。'); });
