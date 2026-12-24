@@ -17,7 +17,7 @@ export class Input {
   }
   lock() { if (this.touch) return; try { const p = this.canvas.requestPointerLock?.(); p?.catch?.(() => { this.nolock = true; }); } catch { this.nolock = true; } }
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
-  setSuck(on) { this.suck = on; this.btn.classList.toggle('on', on); this.btn.setAttribute('aria-pressed', on); }
+  setSuck(on) { this.suck = on; if (on) this.btn.classList.add('used'); this.btn.classList.toggle('on', on); this.btn.setAttribute('aria-pressed', on); }
   release() { this.keys.clear(); this.mx = this.my = 0; this.move = this.look = null; this.setSuck(false); this.stick.hidden = true; }
   down(e) {
     if (e.pointerType === 'touch' && !this.touch) { this.touch = true; this.onTouchMode(); }

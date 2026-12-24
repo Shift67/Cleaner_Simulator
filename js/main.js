@@ -44,7 +44,7 @@ function loadScene(def) {
   const sheets = new Map(); 
   for (const f of b.world.furniture) if (f.dusty) sheets.set(f, new FurnitureSheet(scene, shared, f, mobile ? 6 : 10, mobile ? 24 : 40));
   const vac = new Vacuum(scene, shared, { mobile });
-  S = { def, scene, ...b, field, pool, sheets, vac, bits: new Bits(scene, shared, mobile ? 40 : 110), motes: addMotes(scene, b), bricks: [], bag: 0, load: 0, last: null, dwell: 0, found: new Set(), order: [], queue: [], finished: false, checkT: 0, patchClean: 0, near: null };
+  S = { def, scene, ...b, field, pool, sheets, vac, bits: new Bits(scene, shared, mobile ? 40 : 110), motes: addMotes(scene, b), bricks: [], bag: 0, load: 0, last: null, dwell: 0, found: new Set(), order: [], queue: [], finished: false, read: new Set(), torn: 0, got: new Set(), best: store.load()[def.id]?.best || 0, checkT: 0, patchClean: 0, near: null };
   pool.onArrive = (f) => arrive(f.area);
   Object.assign(pl, { x: def.start.x, z: def.start.z, yaw: def.start.yaw, pitch: def.start.pitch, sx: def.start.x, sz: def.start.z, vx: 0, vz: 0, eye: EYE });
   vac.place(def.canister.x, def.canister.z, 0.75);
@@ -178,7 +178,7 @@ function findAim() {
 
 function suck(dt, on, aim) {
   const u = S.field.uniforms.uSuck.value; let tgt = 0;
-  if (on && aim.furn) { const sh = S.sheets.get(aim.furn); if (sh?.tear()) { sh.at = S.field.cleared; S.load = 1; sound.rip(1.2); } }
+  if (on && aim.furn) { const sh = S.sheets.get(aim.furn); if (sh?.tear()) { S.torn++; sh.at = S.field.cleared; S.load = 1; sound.rip(1.2); } }
   if (on && aim.floor) {
     const p = aim.floor; tgt = 1; S.dwell += dt;
     S.vac.awake = true;
@@ -202,8 +202,27 @@ function checkFound() {
   }
   S.patchClean = S.field.clearedAround(S.patch.x, S.patch.z, 0.6);
   let near = null, bd = 1.35; for (const it of S.items) if (S.found.has(it.id)) { const d = Math.hypot(it.x - pl.x, it.z - pl.z); if (d < bd) { bd = d; near = it; } }
+  if (near && state === 'play') S.read.add(near.id);
+  award();
   if (near !== S.near) { S.near = near; $('note').classList.toggle('show', !!near && state !== 'title'); if (near) { $('noteName').textContent = near.name; $('noteText').textContent = near.text; } }
 }
+
+// ── 目標與星級：三件事各一顆星，拿到就保留 ──
+const tornNeed = () => Math.ceil(S.sheets.size * 0.8);
+const goals = () => [
+  { key: 'done', text: '地板清到 97%', now: `${pctNow()}%`, ok: S.finished },
+  { key: 'read', text: '走近看過 5 個物件', now: `${S.read.size} / ${S.items.length}`, ok: S.read.size >= S.items.length },
+  { key: 'furn', text: '親手扯掉家具灰塵', now: `${Math.min(S.torn, tornNeed())} / ${tornNeed()}`, ok: S.torn >= tornNeed() },
+];
+const saved = (id) => { const d = store.load()[id]; return d && typeof d === 'object' ? d : {}; };
+function award() {
+  for (const g of goals()) if (g.ok && !S.got.has(g.key)) {
+    const had = saved(S.def.id)[g.key]; S.got.add(g.key); store.save(S.def.id, { [g.key]: true });
+    if (g.key !== 'done' && !had) guide.queue.push({ title: '拿到一顆星', text: [g.text] });
+  }
+}
+function starRow(n) { const e = document.createElement('span'); e.className = 'stars'; e.setAttribute('role', 'img'); e.setAttribute('aria-label', `三顆星中的 ${n} 顆`); for (let i = 0; i < 3; i++) { const s = document.createElement('i'); s.textContent = '★'; if (i < n) s.className = 'on'; e.append(s); } return e; }
+const starCount = (d) => ['done', 'read', 'furn'].filter((k) => d[k]).length;
 
 // ── 過關 ──
 function beginSweep() {
@@ -247,7 +266,7 @@ function updateCine(dt) {
     const p = Math.max(0, Math.min(1, S.anim / 5)), n = S.field.cleared * p; S.field.replay(p); S.shown = p;
     for (const [, s] of S.sheets) s.show(p < 1 && s.at >= n);
     S.bricks.forEach((b, i) => (b.m.visible = p >= (i + 1) / (S.bricks.length + 1)));
-    if (S.anim > 6) { state = 'done'; S.shown = 1; $('done').hidden = false; $('doneName').textContent = S.def.name; $('doneFound').textContent = `發現 ${S.found.size} / ${S.items.length}`; const nx = SCENES[SCENES.indexOf(S.def) + 1]; $('next').textContent = nx ? `下一個：${nx.name}` : '選場景'; }
+    if (S.anim > 6) { state = 'done'; S.shown = 1; $('done').hidden = false; $('doneName').textContent = S.def.name; const d = saved(S.def.id), miss = goals().filter((g) => !d[g.key]); $('doneStars').replaceChildren(starRow(starCount(d))); $('doneFound').textContent = miss.length ? `還差：${miss.map((g) => g.text).join('、')}` : '三顆星全拿到了'; const nx = SCENES[SCENES.indexOf(S.def) + 1]; $('next').textContent = nx ? `下一個：${nx.name}` : '回主選單'; }
   }
 }
 function stay() {
@@ -296,9 +315,10 @@ function tick(dt) {
 }
 
 let lastPct = '', operated = false, looked = 0;   // operated：第一次操作後收起底部操作提示
+const pctNow = () => (S.finished ? 100 : Math.min(99, Math.floor(S.field.ratio * 100)));
 function hud() {
-  const p = S.finished ? 100 : Math.min(99, Math.floor(S.field.ratio * 100)), t = p + '|' + S.found.size;
-  if (t !== lastPct) { lastPct = t; $('pct').textContent = p; $('barFill').style.width = p + '%'; $('goal').textContent = S.finished ? '清乾淨了' : '目標 97%'; $('found').textContent = `${S.found.size} / ${S.items.length}`; }
+  const p = pctNow(), t = p + '|' + S.found.size;
+  if (t !== lastPct) { lastPct = t; if (p > S.best) { S.best = p; store.save(S.def.id, { best: p }); } $('pct').textContent = p; $('barFill').style.width = p + '%'; $('goal').textContent = S.finished ? '清乾淨了' : '目標 97%'; $('found').textContent = `${S.found.size} / ${S.items.length}`; }
 }
 
 function resize() {
@@ -308,6 +328,7 @@ let prev = 0, acc = 0, cnt = 0, slow = 0, prevRatio = 0, tuned = false;
 function frame(now) {
   requestAnimationFrame(frame); const raw = (now - prev) / 1000; prev = now; const dt = Math.min(0.05, Math.max(0.001, raw));
   if (!window.__manual) tick(dt);
+  if (state === 'title' && $('home').scrollTop > innerHeight) return;   // 正在看說明，後面的 3D 畫面不用畫
   if (!window.__manual || window.__draw) { renderer.render(S.scene, camera); window.__draw = false; }
   // 跑不動就降解析度
   if (tuned || now < 4000 || raw > 0.5 || document.visibilityState !== 'visible') return;
@@ -323,34 +344,49 @@ function frame(now) {
 const icon = { on: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2"/>', off: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2"/>' };
 function mute(v) { sound.mute(v); $('muteIcon').innerHTML = v ? icon.off : icon.on; $('mute').setAttribute('aria-label', v ? '開啟聲音' : '靜音'); }
 function touchUI() { document.body.classList.add('touch'); }
-function play() { sound.start(); $('title').hidden = true; $('pause').hidden = true; $('hud').hidden = false; if (!operated) { $('ctl').textContent = document.querySelector(input.touch ? '.help.tc' : '.help.pc').textContent; $('ctl').classList.add('show'); } state = S.finished && S.pausedFrom === 'sweep' ? 'sweep' : 'play'; input.active = true; input.lock(); if (S.def === attic) guide.begin(); else if (S.def.radius > 0.4) guide.tip('wide', '吸力加大', '這裡地方大，一次能扯起一公尺寬'); }
-function pause() { if (state !== 'play' && state !== 'sweep') return; guide.suspend(); S.pausedFrom = state; state = 'paused'; input.active = false; input.unlock(); input.release(); fillScenes(); $('panelTitle').textContent = '暫停'; $('resume').hidden = false; $('back').hidden = true; $('pause').hidden = false; }
+function play() { sound.start(); $('home').hidden = true; $('pause').hidden = true; $('hud').hidden = false; if (!operated) { $('ctl').classList.add('show'); } state = S.finished && S.pausedFrom === 'sweep' ? 'sweep' : 'play'; input.active = true; input.lock(); if (S.def === attic) guide.begin(); else if (S.def.radius > 0.4) guide.tip('wide', '吸力加大', '這裡地方大，一次能扯起一公尺寬'); }
+function pause() { if (state !== 'play' && state !== 'sweep') return; guide.suspend(); S.pausedFrom = state; state = 'paused'; input.active = false; input.unlock(); input.release(); fillGoals(); $('pause').hidden = false; $('pause').scrollTop = 0; }
+function fillGoals() {
+  $('panelTitle').textContent = `暫停：${S.def.name}`; $('toHome').lastChild.textContent = S.finished ? '灰塵會重新鋪好' : '進度先留著';
+  $('goals').replaceChildren(...goals().map((g) => { const r = document.createElement('div'), t = document.createElement('span'), n = document.createElement('small'), i = document.createElement('i'); i.textContent = '★'; i.className = g.ok ? 'on' : ''; t.textContent = g.text; n.textContent = g.now; r.className = 'stars'; r.append(i, t, n); return r; }));
+}
+// 回主選單：清到一半的留著，按開始可以接著清；已經過關的就重新鋪好灰塵
+function home() {
+  if (S.finished) { reload(S.def); return; }
+  showHome();
+}
+function showHome() {
+  state = 'title'; S.pausedFrom = null; input.active = false; input.unlock(); input.release(); $('pause').hidden = $('done').hidden = $('hud').hidden = true; $('note').classList.remove('show'); S.near = null; fillScenes();
+  const p = pctNow(); $('go').textContent = p ? `繼續：${S.def.name} ${p}%` : `按一下開始：${S.def.name}`; $('home').hidden = false; $('home').scrollTop = 0;
+}
 function fillScenes() {
   const d = store.load(); $('scenes').replaceChildren(...SCENES.map((s) => {
     const b = document.createElement('button'), a = document.createElement('span'), c = document.createElement('small'); a.textContent = s.name;
-    c.textContent = `${d[s.id]?.done ? '已清乾淨，' : ''}發現 ${Array.isArray(d[s.id]?.found) ? d[s.id].found.length : 0} / 5，重新開始`; b.append(a, c); b.onclick = () => restart(s); return b;
+    const v = d[s.id] || {}; c.textContent = `最佳進度 ${v.done ? 100 : v.best || 0}%，發現 ${Array.isArray(v.found) ? v.found.length : 0} / 5`; a.append(c); b.append(a, starRow(starCount(v))); b.onclick = () => (s === S.def && !S.finished ? play() : restart(s)); return b;
   }));
 }
 // 先讓「場景名稱」畫出來，再做會卡一下的建場景
-function restart(def) {
-  $('loadName').textContent = def.name; $('loading').hidden = false; $('pause').hidden = true; $('done').hidden = true; input.active = false; state = 'paused';
-  input.lock();
-  setTimeout(() => { swap(def); $('loading').hidden = true; }, 60);
+function restart(def) { input.lock(); reload(def, play); }
+function reload(def, then = showHome) {
+  $('loadName').textContent = def.name; $('loading').hidden = false; $('pause').hidden = true; $('done').hidden = true; input.active = false; state = 'paused'; $('home').hidden = true;
+  setTimeout(() => { swap(def); then(); $('loading').hidden = true; }, 60);
 }
 function swap(def) {
   guide.suspend();
   const old = S.scene; old.traverse((o) => { if (o.isLight) o.dispose?.(); if (o.geometry && o.geometry !== brickGeo) o.geometry.dispose(); for (const m of [].concat(o.material || [])) if (m !== brickMat) { m.map?.dispose(); m.dispose(); } });
   for (const q of [...S.pool.items, ...S.sheets.values()]) q.u.uTex.value.dispose(); S.field.tex.dispose();
-  $('done').hidden = true; $('ui').classList.remove('cine'); $('note').classList.remove('show'); lastPct = ''; loadScene(def); play();
+  $('done').hidden = true; $('ui').classList.remove('cine'); $('note').classList.remove('show'); lastPct = ''; loadScene(def);
 }
 addEventListener('resize', resize);
 input.onTouchMode = touchUI; if (input.touch) touchUI(); input.onLockLost = pause;
 $('title').addEventListener('click', play); $('resume').onclick = play; $('pauseBtn').onclick = pause;
 // 另一根手指還按著搖桿時，瀏覽器不會送出 click，所以觸控一按下就暫停
 $('pauseBtn').addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') pause(); });
- $('stay').onclick = stay;
-$('next').onclick = () => { const nx = SCENES[SCENES.indexOf(S.def) + 1]; if (nx) { restart(nx); return; } $('panelTitle').textContent = '換場景'; fillScenes(); $('done').hidden = true; $('pause').hidden = false; $('resume').hidden = true; $('back').hidden = false; };
-$('back').onclick = () => { $('pause').hidden = true; $('resume').hidden = false; $('back').hidden = true; $('done').hidden = false; };
+$('stay').onclick = stay;
+$('next').onclick = () => { const nx = SCENES[SCENES.indexOf(S.def) + 1]; if (nx) restart(nx); else home(); };
+$('again').onclick = () => restart(S.def); $('toHome').onclick = home;
+$('top').onclick = () => { $('home').scrollTop = 0; $('title').focus({ preventScroll: true }); };
+$('more').onclick = (e) => { e.preventDefault(); $('levels').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 $('how').onclick = () => { $('help').hidden = false; $('pause').hidden = true; };
 $('helpBack').onclick = () => { $('help').hidden = true; $('pause').hidden = false; };
 $('mute').onclick = () => mute(!sound.muted);
@@ -358,5 +394,5 @@ addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) mute(!s
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); sound.ctx?.suspend?.(); } else sound.ctx?.resume?.(); });
 $('replay').onclick = () => { $('help').hidden = true; guide.i = -1; guide.begin(true); play(); };
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail('顯示卡暫時中斷，請重新整理頁面。'); });
-mute(false); resize(); loadScene(SCENES.find((s) => location.hash === '#test-' + s.id) || attic); $('loading').hidden = true; requestAnimationFrame(frame);
+mute(false); resize(); loadScene(SCENES.find((s) => location.hash === '#test-' + s.id) || attic); showHome(); $('loading').hidden = true; requestAnimationFrame(frame);
 if (TEST) window.__g = { guide, sound, get S() { return S; }, get state() { return state; }, pl, input, tick, camera, renderer, findAim, render: () => renderer.render(S.scene, camera), get ratio() { return ratio; } };

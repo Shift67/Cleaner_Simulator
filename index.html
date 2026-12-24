@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#161617">
-<title>積塵</title>
+<title>積塵｜清灰塵的 3D 紓壓小遊戲</title>
 <meta name="description" content="拿一支粗得誇張的工業吸管，把積了幾十年的灰塵整片扯進去。不用下載，打開就能玩。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="積塵">
@@ -37,7 +37,7 @@
       <button id="mute" aria-label="靜音"><svg id="muteIcon" viewBox="0 0 24 24"></svg></button>
       <button id="pauseBtn" aria-label="暫停"><svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg><kbd class="esc">Esc</kbd></button>
     </div>
-    <button id="suck" aria-label="吸力開關" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3v9M7 6.2a8 8 0 1 0 10 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg></button>
+    <button id="suck" aria-label="吸力開關" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3v9M7 6.2a8 8 0 1 0 10 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg><span id="suckTip">點這裡吸</span></button>
   </div>
   <div id="guide" role="status">
     <div class="row"><b id="gTitle"></b><span id="gStep"></span></div>
@@ -46,22 +46,115 @@
     <button id="skip">跳過教學</button>
   </div>
   <div id="note" role="status"><b id="noteName"></b><p id="noteText"></p></div>
-  <p id="ctl"></p>
+  <p id="ctl"><span class="pc">WASD 移動　滑鼠看四周　按住左鍵吸　Esc 暫停</span><span class="tc">左半邊拖曳移動　右半邊拖曳看四周</span></p>
   <div id="stick" hidden><div id="nub"></div></div>
 </div>
-<button id="title">
-  <strong>積塵</strong>
-  <span class="go">按一下開始</span>
-  <span class="goal">目標：清掉 97% 的灰塵，找出 5 個物件</span>
-  <span class="help pc">WASD 移動　滑鼠看四周　按住左鍵吸　Esc 暫停</span>
-  <span class="help tc">左邊拖曳移動　右邊拖曳看四周　點右下角圓鈕開始吸，再點一下停止</span>
-</button>
-<div class="credit"></div>
+<main id="home">
+  <div class="hero">
+    <button id="title">
+      <strong>積塵</strong>
+      <span class="go" id="go">按一下開始</span>
+      <span class="goal">目標：清掉 97% 的灰塵，每關最多三顆星</span>
+      <span class="help pc"><span><b>W A S D</b>移動</span><span><b>滑鼠</b>看四周</span><span><b>按住左鍵</b>吸灰塵</span><span><b>Esc</b>暫停</span></span>
+      <span class="help tc"><span><b>左半邊拖曳</b>移動</span><span><b>右半邊拖曳</b>看四周</span><span><b>右下角圓鈕</b>點一下開始吸，再點一下停</span></span>
+    </button>
+    <div class="credit"></div>
+    <a id="more" href="#levels">選關與操作說明</a>
+  </div>
+  <article id="page">
+    <section id="levels">
+      <h2>選關</h2>
+      <p>四個場景一開始就全部開放，想先清哪一間都可以。</p>
+      <div id="scenes"></div>
+    </section>
+    <section>
+      <h1>積塵：把幾十年的灰塵整片扯掉</h1>
+      <p>這是一款打開網頁就能玩的 3D 清潔紓壓遊戲，不用下載，也不用註冊。你會拿到一支粗得誇張的工業吸管，後面跟著一台不鏽鋼吸塵桶。灰塵不是一點一點消失，而是整片掀起來、捲成一團、被吸進管子裡，露出底下發亮的地板。</p>
+      <p>沒有倒數計時，不會失敗，也不用花錢升級。清得越多，窗光照到的乾淨地板越大，房間就越亮。</p>
+    </section>
+    <section>
+      <h2>30 秒看懂怎麼玩</h2>
+      <ol>
+        <li><b>看向地板。</b>準心對到哪裡，吸口就指向哪裡，大約能吸到眼前兩三步遠的灰塵。</li>
+        <li><b>開始吸。</b>電腦按住滑鼠左鍵，手機點一下右下角的圓鈕。</li>
+        <li><b>慢慢轉動視角。</b>吸力開著時移動準心，灰塵會連續撕成一長條。</li>
+        <li><b>邊走邊清。</b>清到 97%，剩下的碎灰塵會自己飛進吸口，這一關就完成了。</li>
+      </ol>
+    </section>
+    <section>
+      <h2>操作方式</h2>
+      <h3>手機和平板</h3>
+      <dl>
+        <dt>移動</dt><dd>按住畫面左半邊拖曳，手指按下的地方就是搖桿</dd>
+        <dt>看四周</dt><dd>在畫面右半邊拖曳</dd>
+        <dt>吸灰塵</dt><dd>點右下角圓鈕開始，再點一下停止，不用一直按著</dd>
+        <dt>暫停</dt><dd>點右上角的暫停鈕</dd>
+      </dl>
+      <p>橫著拿看得比較廣，直著拿也能玩。</p>
+      <h3>電腦</h3>
+      <dl>
+        <dt>移動</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向鍵</dd>
+        <dt>看四周</dt><dd>移動滑鼠</dd>
+        <dt>吸灰塵</dt><dd>按住滑鼠左鍵，放開就停</dd>
+        <dt>暫停</dt><dd><kbd>Esc</kbd> 或 <kbd>P</kbd></dd>
+        <dt>靜音</dt><dd><kbd>M</kbd></dd>
+      </dl>
+      <p>遊戲進行中滑鼠游標會被收起來，方便轉動視角。按 Esc 就會放開游標，並打開暫停選單。</p>
+    </section>
+    <section>
+      <h2>完成條件和三顆星</h2>
+      <p>左上角的百分比是地板的清理進度，進度條上的白線就是 97% 的完成線。每一關有三顆星，各看一件事，跟速度無關：</p>
+      <ul>
+        <li><b>地板清到 97%。</b>完成這一關就有一顆星。</li>
+        <li><b>走近看過全部 5 個物件。</b>灰塵底下藏著小東西，扯開後走過去，會顯示名稱和一句話。過關後選「留下來走走」，還可以繼續看。</li>
+        <li><b>親手扯掉八成的家具灰塵。</b>要在過關之前完成，因為過關時剩下的灰塵會自動清掉。</li>
+      </ul>
+      <p>拿到的星星會一直保留。重玩時少拿也不會倒扣，不同次拿到的星星會合在一起。</p>
+    </section>
+    <section>
+      <h2>四個場景</h2>
+      <h3>閣樓</h3>
+      <p>斜屋頂、木箱和舊家具，一道光從天窗照進來。空間不大，第一次玩會從這裡開始，並有分步教學。</p>
+      <h3>地下車庫</h3>
+      <p>一台蓋著布的舊車停在中間，旁邊有工具牆和輪胎。車上的灰塵是一整大片，可以一次扯掉。</p>
+      <h3>倉庫</h3>
+      <p>最大的一關，有一排排貨架和高窗。這裡的吸力比較大，一次能清出約一公尺寬。</p>
+      <h3>廢棄工廠</h3>
+      <p>紅磚牆裡留著沖床、車床、輸送帶和鐵樓梯。吸力跟倉庫一樣大。</p>
+      <p>每一關的地板上都有一幅大型圖案，要清掉很多灰塵才看得出是什麼。五個物件也能拼出一個小故事，答案留給你自己猜。</p>
+    </section>
+    <section>
+      <h2>小技巧</h2>
+      <ul>
+        <li>視角稍微朝下，比看著遠方更容易吸到。準心變淡，代表目前的位置吸不到。</li>
+        <li>地板微微鼓起的地方，底下就藏著物件。</li>
+        <li>櫃子、箱子和機台上的灰塵都是一整片，瞄準就會一次扯走，但不算進地板的百分比。</li>
+        <li>桌子和架子底下不用蹲，對著縫隙吸就清得到。</li>
+        <li>超過 80% 之後，還沒清的灰塵會淡淡發亮，回頭看看牆邊和角落。</li>
+        <li>桶子滿了會自己吐出一塊壓實的灰塵磚，不用理它，可以當戰利品。</li>
+      </ul>
+    </section>
+    <section>
+      <h2>常見問題</h2>
+      <h3>進度會保存嗎？</h3>
+      <p>星星、最佳進度和找到的物件會存在這台裝置的瀏覽器裡。清到一半的地板不會保存，重新整理後要從頭清。清除瀏覽器資料，或換一台裝置，紀錄也不會跟著過去。</p>
+      <h3>手機玩起來卡卡的怎麼辦？</h3>
+      <p>跑不順時，遊戲會自動降低畫面解析度。也可以先關掉其他分頁和省電模式。倉庫最大也最吃效能，可以先玩閣樓或車庫。</p>
+      <h3>沒有聲音？</h3>
+      <p>聲音會在你按下開始之後才播放。請檢查右上角的靜音鈕，以及手機的靜音開關和音量。</p>
+      <h3>畫面出不來？</h3>
+      <p>遊戲需要瀏覽器支援 3D 顯示。請更新瀏覽器，或在設定裡開啟硬體加速，再重新整理。</p>
+    </section>
+    <button id="top" class="main">回到最上面開始玩</button>
+    <footer class="credit"></footer>
+  </article>
+</main>
 <section id="pause" class="panel" hidden>
   <h2 id="panelTitle">暫停</h2>
   <button id="resume" class="main">繼續</button>
-  <button id="back" class="main" hidden>返回</button>
-  <div id="scenes"></div>
+  <button id="again">重開這一關<small>從 0% 開始</small></button>
+  <button id="toHome">回主選單<small>進度先留著</small></button>
+  <div id="goals"></div>
   <button id="how">玩法說明</button>
   <div class="credit"></div>
 </section>
@@ -79,13 +172,14 @@
     <li>地板微微鼓起的地方藏著東西，每個場景 5 個。</li>
     <li>桌子和架子底下，蹲不下去也沒關係，對著縫隙吸就清得到。</li>
     <li>80% 以後，剩下的灰塵會淡淡發亮。97% 就算清完。</li>
+    <li>每關三顆星：清到 97%、走近看過 5 個物件、親手扯掉八成的家具灰塵。</li>
   </ul>
   <button id="replay">重看教學</button>
   <button id="helpBack" class="main">返回</button>
 </section>
 <div id="loading"><b id="loadName">積塵</b></div>
 <section id="done" class="bar" hidden>
-  <div><b id="doneName"></b><span id="doneFound"></span></div>
+  <div><b id="doneName"></b><span id="doneStars"></span><span id="doneFound"></span></div>
   <button id="stay" class="main">留下來走走</button>
   <button id="next">換場景</button>
 </section>
