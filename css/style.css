@@ -127,3 +127,7 @@ kbd{display:inline-block;font:inherit;font-weight:700;font-size:14px;line-height
 #suck.used #suckTip{display:none}
 @media(max-height:460px){#title strong{font-size:46px}#title .go{margin:4px 0 8px;padding:6px 18px}#title .goal{margin-bottom:4px}#title .help{padding:6px 12px;font-size:14px;line-height:1.5}#title{padding-bottom:calc(var(--b) + 34px)}#goals{padding:6px 14px}}
 @media(min-width:561px){.bar{width:max-content}}
+#site{position:absolute;right:var(--r);top:var(--t);display:flex;flex-direction:column;align-items:flex-end}
+#site img{display:block}
+#site a+a,#page p>a{display:inline-flex;align-items:center;min-height:44px;font-size:13px;color:#d3d1cd;text-underline-offset:3px}
+#site a+a{text-shadow:0 1px 3px #000c}

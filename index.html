@@ -9,8 +9,8 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="積塵">
 <meta property="og:description" content="拿一支粗得誇張的工業吸管，把積了幾十年的灰塵整片扯進去。">
-<meta property="og:url" content="https://shift67.github.io/Cleaner_Simulator/">
-<meta property="og:image" content="https://shift67.github.io/Cleaner_Simulator/img/og.jpg">
+<meta property="og:url" content="https://cleaner-simulator.pages.dev/">
+<meta property="og:image" content="https://cleaner-simulator.pages.dev/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="zh_TW">
@@ -22,6 +22,8 @@
 <link rel="apple-touch-icon" href="img/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23222'/%3E%3Ccircle cx='16' cy='16' r='10' fill='%23000' stroke='%23e8701a' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
+<script src="ev.js"></script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5019355147715207" crossorigin="anonymous"></script>
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -59,6 +61,7 @@
       <span class="help tc"><span><b>左半邊拖曳</b>移動</span><span><b>右半邊拖曳</b>看四周</span><span><b>右下角圓鈕</b>點一下開始吸，再點一下停</span></span>
     </button>
     <div class="credit"></div>
+    <div id="site"><a href="https://4388.fun/g/53884" target="_blank" rel="noopener"><img src="https://4388.fun/badge-zh.png" width="120" height="30" alt="已收錄於 4388 小遊戲"></a><a href="privacy">隱私權政策</a></div>
     <a id="more" href="#levels">選關與操作說明</a>
   </div>
   <article id="page">
@@ -147,6 +150,7 @@
     </section>
     <button id="top" class="main">回到最上面開始玩</button>
     <footer class="credit"></footer>
+    <p><a href="privacy">隱私權政策</a></p>
   </article>
 </main>
 <section id="pause" class="panel" hidden>
@@ -193,5 +197,16 @@
 <noscript>這個遊戲需要開啟 JavaScript。</noscript>
 <script type="module" src="js/credit.js"></script>
 <script type="module" src="js/main.js"></script>
+<script>
+// 匿名次數統計（見 ev.js）：第一次開始、過關、重開
+(function () {
+  var started = false, $ = function (id) { return document.getElementById(id); }, ev = function (n) { if (window.__ev) window.__ev(n); };
+  function start() { if (!started) { started = true; ev('start'); } }
+  $('title').addEventListener('click', start);
+  $('scenes').addEventListener('click', function (e) { if (e.target.closest('button')) start(); });
+  $('again').addEventListener('click', function () { ev('replay'); });
+  new MutationObserver(function () { if (!$('done').hidden) ev('complete'); }).observe($('done'), { attributes: true, attributeFilter: ['hidden'] });
+})();
+</script>
 </body>
 </html>

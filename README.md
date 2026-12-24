@@ -12,7 +12,10 @@
 
 ## 部署
 
-把整個資料夾原封不動放上任何靜態網站空間即可，路徑都是相對的。
-換網址時，記得改 `index.html` 裡 `og:url` 和 `og:image` 兩行，分享預覽圖才會正確。
+推上 `main` 就會更新兩個網址：
 
-本 repo 由 GitHub Pages 從分支根目錄直接發佈：https://shift67.github.io/Cleaner_Simulator/
+- https://shift67.github.io/Cleaner_Simulator/ ：GitHub Pages 直接從 `main` 根目錄發佈。
+- https://cleaner-simulator.pages.dev/ ：由 `.github/workflows/deploy.yml` 部署到現有的 Cloudflare Pages 專案。
+
+部署前會先跑 `tools/check-deploy.mjs`，線上有的頁面、`ev.js`、隱私頁、`ads.txt`、廣告碼或徽章，新版少一個就停止。
+金鑰只放在 GitHub Secrets：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`。
