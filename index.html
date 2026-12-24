@@ -50,12 +50,14 @@
   <span class="help pc">WASD 移動　滑鼠轉視角　按住左鍵吸　Esc 放開滑鼠</span>
   <span class="help tc">左半邊移動　右半邊轉視角　右下角開關吸力</span>
 </button>
+<div class="credit"></div>
 <section id="pause" class="panel" hidden>
   <h2 id="panelTitle">暫停</h2>
   <button id="resume" class="main">繼續</button>
   <button id="back" class="main" hidden>返回</button>
   <div id="scenes"></div>
   <button id="how">玩法說明</button>
+  <div class="credit"></div>
 </section>
 <section id="help" class="panel" hidden>
   <h2>玩法說明</h2>
@@ -81,7 +83,15 @@
   <button id="stay" class="main">留下來走走</button>
   <button id="next">換場景</button>
 </section>
+<dialog id="log" aria-labelledby="logTitle">
+  <div class="inner">
+    <h2 id="logTitle">更新紀錄</h2>
+    <div id="logList"></div>
+    <button id="logClose" class="main">關閉</button>
+  </div>
+</dialog>
 <noscript>這個遊戲需要開啟 JavaScript。</noscript>
+<script type="module" src="js/credit.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
