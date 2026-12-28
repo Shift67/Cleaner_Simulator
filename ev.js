@@ -10,7 +10,7 @@
     if (h.indexOf("who-is-undercover") === 0) return "undercover";
     if (h.indexOf("geofighter") === 0) return "geofighter";
     if (h.indexOf("asia5050") === 0) return "asia5050";
-    if (h.indexOf("cleaner-simulator") === 0) return "cleaner";
+    if (h.indexOf("cleaner-simulator") ===  0 || (h === "shift67.github.io" && location.pathname.indexOf("/Cleaner_Simulator") === 0)) return "cleaner";
     return "";
   })();
   var SRC = (document.referrer || "").indexOf("4388.fun") !== -1 ? "4388" : "other";
