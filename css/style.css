@@ -131,3 +131,4 @@ kbd{display:inline-block;font:inherit;font-weight:700;font-size:14px;line-height
 #site img{display:block}
 #site a+a,#page p>a{display:inline-flex;align-items:center;min-height:44px;font-size:13px;color:#d3d1cd;text-underline-offset:3px}
 #site a+a{text-shadow:0 1px 3px #000c}
+@media(min-width:720px){#scenes{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}#scenes button:nth-last-child(2){border-bottom:1px solid var(--line)}}
