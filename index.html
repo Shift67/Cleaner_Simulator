@@ -217,6 +217,7 @@
   <div><b id="doneName"></b><span id="doneStars"></span><span id="doneFound"></span></div>
   <button id="stay" class="main">留下來走走</button>
   <button id="next">換場景</button>
+  <a id="toDev" href="https://cleaner-simulator.pages.dev/" target="_blank" rel="noopener" style="display:none">去正式站玩</a>
 </section>
 <dialog id="log" aria-labelledby="logTitle">
   <div class="inner">
@@ -232,6 +233,7 @@
 // 匿名次數統計（見 ev.js）：第一次開始、過關、重開
 (function () {
   var started = false, $ = function (id) { return document.getElementById(id); }, ev = function (n) { if (window.__ev) window.__ev(n); };
+  if (location.hostname === "shift67.github.io") { var td = $('toDev'); if (td) td.style.display = ""; }
   function start() { if (!started) { started = true; ev('start'); } }
   $('title').addEventListener('click', start);
   $('scenes').addEventListener('click', function (e) { if (e.target.closest('button')) start(); });
