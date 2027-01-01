@@ -13,10 +13,11 @@
     if (h.indexOf("cleaner-simulator") ===  0 || (h === "shift67.github.io" && location.pathname.indexOf("/Cleaner_Simulator") === 0)) return "cleaner";
     return "";
   })();
-  var SRC = (document.referrer || "").indexOf("4388.fun") !== -1 ? "4388" : "other";
+  var QSRC = new URLSearchParams(location.search).get("src");
+var SRC = (QSRC === "4388" || (document.referrer || "").indexOf("4388.fun") !== -1) ? "4388" : "other";
   function send(name) {
     try {
-      if (!GAME) return;
+      if (!GAME || QSRC === "nocount") return;
       var url = EV_ENDPOINT + "/e?g=" + GAME + "&t=" + name + "&s=" + SRC;
       if (navigator.sendBeacon) {
         navigator.sendBeacon(url);
